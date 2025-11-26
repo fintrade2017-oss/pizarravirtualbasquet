@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototipo - CoachPlay AI</title>
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .app-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a2b4d;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .controls button {
+            padding: 10px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #e0e0e0;
+            color: #333;
+        }
+
+        .controls button:hover {
+            background-color: #d0d0d0;
+        }
+
+        .controls button.active {
+            background-color: #007bff;
+            color: white;
+        }
+        
+        .controls button#btn-stats {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .controls button#btn-stats:hover {
+            background-color: #218838;
+        }
+
+        .controls button#btn-clear {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .controls button#btn-clear:hover {
+            background-color: #c82333;
+        }
+
+        .separator {
+            width: 1px;
+            background-color: #ccc;
+            align-self: stretch;
+        }
+
+        /* --- Playbook View Styles --- */
+        .view-container {
+            display: none;
+            flex-grow: 1;
+        }
+        .view-container.active {
+            display: block;
+        }
+
+        .canvas-container {
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            width: 100%;
+            min-height: 200px; 
+            background-color: #f8f9fa;
+        }
+
+        #court-canvas {
+            display: block;
+            width: 100%;
+            cursor: crosshair;
+        }
+        
+        .loading-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            font-size: 18px;
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        /* --- Statistics View Styles --- */
+        .stats-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stats-controls button {
+            background-color: #6c757d;
+            color: white;
+            padding: 12px 20px;
+            font-size: 16px;
+        }
+        .stats-controls button#print-btn { background-color: #007bff; }
+        .stats-controls button#print-btn:hover { background-color: #0056b3; }
+        .stats-controls button#reset-stats-btn { background-color: #dc3545; }
+        .stats-controls button#reset-stats-btn:hover { background-color: #c82333; }
+
+        #scoreboard {
+            background-color: #1a2b4d;
+            color: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 20px;
+        }
+        .team-score {
+            text-align: center;
+        }
+        .team-name-display {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+        .score {
+            font-size: 3em;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .period-info {
+            text-align: center;
+        }
+        .period-info label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .period-info select, .period-info button {
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: none;
+            font-size: 1em;
+            margin-top: 5px;
+        }
+        .period-info button {
+            background-color: #ffc107;
+            color: #1a2b4d;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .foul-info {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+        .bonus-active {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        /* --- Cronómetro Styles --- */
+        .timer-info {
+            margin-top: 15px;
+        }
+        #timer-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #000;
+            color: #0f0;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+        .timer-controls button {
+            padding: 5px 10px;
+            margin: 0 5px;
+            border-radius: 4px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #timer-start-pause-btn { background-color: #28a745; color: white; }
+        #timer-reset-btn { background-color: #dc3545; color: white; }
+
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        .team-section {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .team-section h2 {
+            margin-top: 0;
+            text-align: center;
+            color: #1a2b4d;
+        }
+        .team-info input, .referees-section input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .referees-section {
+            grid-column: 1 / -1;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        .referees-section h3 {
+            margin-top: 0;
+            text-align: center;
+        }
+        .players-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .players-table th, .players-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        .players-table th {
+            background-color: #f2f2f2;
+        }
+        .player-name-input {
+            width: 100%;
+            border: none;
+            padding: 5px;
+            text-align: center;
+        }
+        .stat-btn {
+            padding: 5px 10px;
+            margin: 2px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .stat-btn.points { background-color: #ffc107; }
+        .stat-btn.fouls { background-color: #17a2b8; color: white; }
+        .stat-btn.substitution { background-color: #6f42c1; color: white; }
+        .player-row.fouled-out {
+            background-color: #f8d7da;
+            color: #721c24;
+            text-decoration: line-through;
+        }
+        .player-row.fouled-out .stat-btn {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .stat-value {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        /* --- Event Log Styles (Oculto por defecto) --- */
+        #event-log-container {
+            margin-top: 30px;
+            display: none; /* Oculto en pantalla */
+        }
+        #event-log-container h3 {
+            text-align: center;
+            color: #1a2b4d;
+            margin-bottom: 15px;
+        }
+        #event-log-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        #event-log-table th, #event-log-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        #event-log-table th {
+            background-color: #f2f2f2;
+        }
+        
+        /* --- Footer Styles --- */
+        .app-footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 0.9em;
+            color: #777;
+        }
+
+        /* --- ESTILOS PARA IMPRESIÓN --- */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+            }
+
+            .app-container {
+                box-shadow: none;
+                border: none;
+                max-width: 100%;
+            }
+
+            .controls,
+            .stats-controls,
+            .loading-message,
+            .period-info select,
+            .period-info button,
+            .timer-controls,
+            .stat-btn,
+            .app-footer {
+                display: none !important;
+            }
+
+            #playbook-view {
+                display: none !important;
+            }
+
+            #stats-view {
+                display: block !important;
+            }
+
+            #scoreboard {
+                background: white !important;
+                color: black !important;
+                border: 2px solid black;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            #timer-display {
+                background: white !important;
+                color: black !important;
+                border: 1px solid black;
+            }
+
+            .team-section, .referees-section {
+                border: 1px solid black;
+                page-break-inside: avoid;
+            }
+
+            .players-table th, .players-table td {
+                border: 1px solid black;
+            }
+            
+            .players-table th {
+                background-color: #f2f2f2 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            input {
+                border: none !important;
+                background: transparent !important;
+                color: black !important;
+                font-weight: bold;
+            }
+
+            .player-row.fouled-out {
+                background-color: #f8d7da !important;
+                color: #721c24 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* --- MOSTRAR EL LOG DE EVENTOS AL IMPRIMIR --- */
+            #event-log-container {
+                display: block !important;
+                margin-top: 40px;
+            }
+            #event-log-table th, #event-log-table td {
+                border: 1px solid black;
+            }
+            #event-log-table th {
+                background-color: #f2f2f2 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>CoachPlay AI - Prototipo</h1>
+        
+        <div class="controls">
+            <button id="btn-playbook">Pista de Juego</button>
+            <button id="btn-stats">Estadísticas del Partido</button>
+            <div class="separator"></div>
+            <button id="btn-full-court" class="playbook-control">Pista Completa</button>
+            <button id="btn-half-court" class="playbook-control">Media Pista</button>
+            <div class="separator"></div>
+            <button id="btn-place-player" class="playbook-control">Colocar Jugador</button>
+            <button id="btn-draw" class="playbook-control">Dibujar Jugada</button>
+            <div class="separator"></div>
+            <button id="btn-clear" class="playbook-control">Borrar Todo</button>
+        </div>
+
+        <!-- --- PLAYBOOK VIEW --- -->
+        <div id="playbook-view" class="view-container active">
+            <div class="canvas-container">
+                <div id="loading-message" class="loading-message">Cargando...</div>
+                <canvas id="court-canvas"></canvas>
+            </div>
+        </div>
+
+        <!-- --- STATISTICS VIEW --- -->
+        <div id="stats-view" class="view-container">
+            <!-- Botones de Control de Estadísticas -->
+            <div class="stats-controls">
+                <button id="btn-print">🖨️ Imprimir Estadísticas</button>
+                <button id="reset-stats-btn">🔄 Reiniciar Estadísticas</button>
+            </div>
+
+            <!-- Marcador -->
+            <div id="scoreboard">
+                <div class="team-score">
+                    <div class="team-name-display" id="scoreboard-home-name">Equipo Local</div>
+                    <div class="score" id="scoreboard-home-score">0</div>
+                    <div class="foul-info">Faltas: <span id="scoreboard-home-fouls">0</span> <span id="scoreboard-home-bonus" class="bonus-active"></span></div>
+                </div>
+                <div class="period-info">
+                    <label for="period-select">Estructura del Partido</label>
+                    <select id="period-select">
+                        <option value="2">2 Tiempos</option>
+                        <option value="4" selected>4 Tiempos</option>
+                    </select>
+                    <div>Tiempo <span id="current-period">1</span> de <span id="total-periods">4</span></div>
+                    <button id="next-period-btn">Siguiente Tiempo</button>
+                    
+                    <!-- --- CRONÓMETRO --- -->
+                    <div class="timer-info">
+                        <div id="timer-display">00:00</div>
+                        <div class="timer-controls">
+                            <button id="timer-start-pause-btn">Iniciar</button>
+                            <button id="timer-reset-btn">Reiniciar</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="team-score">
+                    <div class="team-name-display" id="scoreboard-away-name">Equipo Visitante</div>
+                    <div class="score" id="scoreboard-away-score">0</div>
+                    <div class="foul-info">Faltas: <span id="scoreboard-away-fouls">0</span> <span id="scoreboard-away-bonus" class="bonus-active"></span></div>
+                </div>
+            </div>
+
+            <div class="stats-container">
+                <!-- Team Home -->
+                <div class="team-section">
+                    <h2>Equipo Local</h2>
+                    <div class="team-info">
+                        <input type="text" id="home-team-name" placeholder="Nombre del Equipo">
+                        <input type="text" id="home-coach" placeholder="Entrenador Principal">
+                        <input type="text" id="home-assistant" placeholder="Segundo Entrenador">
+                    </div>
+                    <table class="players-table">
+                        <thead>
+                            <tr>
+                                <th>Jugador</th>
+                                <th>Puntos</th>
+                                <th>Faltas (T<sup id="home-period-indicator">1</sup>)</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="home-players-list"></tbody>
+                    </table>
+                </div>
+
+                <!-- Team Away -->
+                <div class="team-section">
+                    <h2>Equipo Visitante</h2>
+                    <div class="team-info">
+                        <input type="text" id="away-team-name" placeholder="Nombre del Equipo">
+                        <input type="text" id="away-coach" placeholder="Entrenador Principal">
+                        <input type="text" id="away-assistant" placeholder="Segundo Entrenador">
+                    </div>
+                    <table class="players-table">
+                        <thead>
+                            <tr>
+                                <th>Jugador</th>
+                                <th>Puntos</th>
+                                <th>Faltas (T<sup id="away-period-indicator">1</sup>)</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="away-players-list"></tbody>
+                    </table>
+                </div>
+
+                <!-- Referees -->
+                <div class="referees-section">
+                    <h3>Árbitros</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <input type="text" id="referee-1" placeholder="Árbitro Principal">
+                        <input type="text" id="referee-2" placeholder="Árbitro Auxiliar">
+                    </div>
+                </div>
+            </div>
+
+            <!-- --- EVENT LOG (OCULTO) --- -->
+            <div id="event-log-container">
+                <h3>Log de Eventos del Partido</h3>
+                <table id="event-log-table">
+                    <thead>
+                        <tr>
+                            <th>Tiempo</th>
+                            <th>Tiempo (Periodo)</th>
+                            <th>Jugador</th>
+                            <th>Equipo</th>
+                            <th>Evento</th>
+                        </tr>
+                    </thead>
+                    <tbody id="event-log-body">
+                        <!-- Los eventos se insertarán aquí con JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- --- FOOTER --- -->
+        <footer class="app-footer">
+            <p>Copyright 2025 Global Academy Basquetball</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- ELEMENTOS DEL DOM ---
+            const playbookView = document.getElementById('playbook-view');
+            const statsView = document.getElementById('stats-view');
+            const btnPlaybook = document.getElementById('btn-playbook');
+            const btnStats = document.getElementById('btn-stats');
+            const btnPrint = document.getElementById('btn-print');
+            const btnResetStats = document.getElementById('reset-stats-btn');
+            const eventLogBody = document.getElementById('event-log-body');
+            
+            // --- ESTADO DE LA APLICACIÓN ---
+            let currentView = 'playbook';
+            
+            // --- MANEJO DE VISTAS ---
+            function switchView(view) {
+                currentView = view;
+                if (view === 'playbook') {
+                    playbookView.classList.add('active');
+                    statsView.classList.remove('active');
+                    btnPlaybook.classList.add('active');
+                    btnStats.classList.remove('active');
+                    document.querySelectorAll('.playbook-control').forEach(btn => btn.style.display = 'inline-block');
+                } else {
+                    statsView.classList.add('active');
+                    playbookView.classList.remove('active');
+                    btnStats.classList.add('active');
+                    btnPlaybook.classList.remove('active');
+                    document.querySelectorAll('.playbook-control').forEach(btn => btn.style.display = 'none');
+                }
+            }
+
+            btnPlaybook.addEventListener('click', () => switchView('playbook'));
+            btnStats.addEventListener('click', () => switchView('stats'));
+            btnPrint.addEventListener('click', () => window.print());
+
+            // =================================================================================
+            // --- PLAYBOOK MODULE ---
+            // =================================================================================
+            const canvas = document.getElementById('court-canvas');
+            const ctx = canvas.getContext('2d');
+            const btnFullCourt = document.getElementById('btn-full-court');
+            const btnHalfCourt = document.getElementById('btn-half-court');
+            const btnPlacePlayer = document.getElementById('btn-place-player');
+            const btnDraw = document.getElementById('btn-draw');
+            const btnClear = document.getElementById('btn-clear');
+            const loadingMessage = document.getElementById('loading-message');
+
+            let currentCourtView = 'full';
+            let currentTool = 'draw';
+            let isDrawing = false;
+            let players = [];
+            let drawnPaths = [];
+            let court = {};
+
+            const fullCourtImg = new Image();
+            const halfCourtImg = new Image();
+            let fullCourtLoaded = false;
+            let halfCourtLoaded = false;
+
+            const fullCourtImgSrc = 'https://z-cdn-media.chatglm.cn/files/9b03c5c1-ed00-4d1e-86d7-3a44e7c04fd8_pista%20basquet%20completa.png?auth_key=1864071643-c2b7f5d2da7d4697be9a87bb503913c3-0-5214d487cbc64d96a918488c9aae5d00';
+            const halfCourtImgSrc = 'https://z-cdn-media.chatglm.cn/files/fbbf8461-dad3-44e5-aff4-7f558ccef84f_media%20pista%20basquet.png?auth_key=1864076712-30af28e1d3ce4f418bab842038018a36-0-8e6bafdd23d4472ad6cfdc892480fcbd';
+
+            function setupCanvas() {
+                if (currentView !== 'playbook') return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                
+                let aspectRatio;
+                if (currentCourtView === 'full' && fullCourtLoaded) {
+                    aspectRatio = fullCourtImg.width / fullCourtImg.height;
+                } else if (currentCourtView === 'half' && halfCourtLoaded) {
+                    aspectRatio = halfCourtImg.width / halfCourtImg.height;
+                } else {
+                    aspectRatio = 1.767; 
+                }
+                
+                canvas.width = rect.width * dpr;
+                canvas.height = (rect.width / aspectRatio) * dpr;
+                canvas.style.height = (rect.width / aspectRatio) + 'px';
+                
+                ctx.scale(dpr, dpr);
+                court.width = rect.width;
+                court.height = rect.width / aspectRatio;
+            }
+            
+            function drawBackground() {
+                let imgToDraw = null;
+                if (currentCourtView === 'full' && fullCourtLoaded) {
+                    imgToDraw = fullCourtImg;
+                } else if (currentCourtView === 'half' && halfCourtLoaded) {
+                    imgToDraw = halfCourtImg;
+                }
+
+                if (imgToDraw) {
+                    ctx.drawImage(imgToDraw, 0, 0, court.width, court.height);
+                } else {
+                    ctx.fillStyle = '#f4a460';
+                    ctx.fillRect(0, 0, court.width, court.height);
+                }
+            }
+
+            function drawLogo() {
+                const x = 30;
+                const y = 40;
+
+                ctx.save();
+                ctx.fillStyle = '#FF8C00';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+
+                ctx.font = 'bold 26px Arial';
+                ctx.strokeText('Global Academy', x, y);
+                ctx.fillText('Global Academy', x, y);
+                
+                ctx.font = '16px Arial';
+                ctx.strokeText('MADRID | BEIJING', x, y + 32);
+                ctx.fillText('MADRID | BEIJING', x, y + 32);
+
+                ctx.restore();
+            }
+
+            function drawCourt() {
+                if (currentView !== 'playbook') return;
+
+                const rect = canvas.getBoundingClientRect();
+                ctx.clearRect(0, 0, rect.width, rect.height);
+
+                drawBackground();
+                drawLogo();
+
+                drawnPaths.forEach(path => {
+                    ctx.strokeStyle = path.color;
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    path.points.forEach((point, index) => {
+                        const absX = point.x * court.width;
+                        const absY = point.y * court.height;
+                        if (index === 0) {
+                            ctx.moveTo(absX, absY);
+                        } else {
+                            ctx.lineTo(absX, absY);
+                        }
+                    });
+                    ctx.stroke();
+                });
+
+                players.forEach(player => {
+                    const absX = player.x * court.width;
+                    const absY = player.y * court.height;
+                    ctx.fillStyle = (player.team === 'home') ? '#007bff' : '#dc3545';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(absX, absY, 13, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+            }
+
+            btnFullCourt.addEventListener('click', () => {
+                currentCourtView = 'full';
+                btnFullCourt.classList.add('active');
+                btnHalfCourt.classList.remove('active');
+                loadingMessage.style.display = 'none';
+                setupCanvas();
+                drawCourt();
+            });
+
+            btnHalfCourt.addEventListener('click', () => {
+                currentCourtView = 'half';
+                btnHalfCourt.classList.add('active');
+                btnFullCourt.classList.remove('active');
+                
+                if (halfCourtLoaded) {
+                    loadingMessage.style.display = 'none';
+                    setupCanvas();
+                    drawCourt();
+                } else {
+                    loadingMessage.textContent = "Cargando media pista...";
+                    loadingMessage.style.display = 'block';
+                }
+            });
+
+            btnPlacePlayer.addEventListener('click', () => {
+                currentTool = 'place';
+                btnPlacePlayer.classList.add('active');
+                btnDraw.classList.remove('active');
+                canvas.style.cursor = 'pointer';
+            });
+
+            btnDraw.addEventListener('click', () => {
+                currentTool = 'draw';
+                btnDraw.classList.add('active');
+                btnPlacePlayer.classList.remove('active');
+                canvas.style.cursor = 'crosshair';
+            });
+
+            btnClear.addEventListener('click', () => {
+                players = [];
+                drawnPaths = [];
+                drawCourt();
+            });
+
+            function getEventPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            }
+
+            canvas.addEventListener('mousedown', startAction);
+            canvas.addEventListener('touchstart', startAction, { passive: true });
+
+            function startAction(e) {
+                const pos = getEventPos(e);
+                if (currentTool === 'place') {
+                    const team = players.length % 2 === 0 ? 'home' : 'away';
+                    players.push({ x: pos.x / court.width, y: pos.y / court.height, team: team });
+                    drawCourt();
+                } else if (currentTool === 'draw') {
+                    isDrawing = true;
+                    drawnPaths.push({ points: [{ x: pos.x / court.width, y: pos.y / court.height }], color: '#FFD700' });
+                }
+            }
+
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('touchmove', draw, { passive: true });
+
+            function draw(e) {
+                if (!isDrawing || currentTool !== 'draw') return;
+                const pos = getEventPos(e);
+                const currentPath = drawnPaths[drawnPaths.length - 1];
+                currentPath.points.push({ x: pos.x / court.width, y: pos.y / court.height });
+                drawCourt();
+            }
+
+            canvas.addEventListener('mouseup', stopAction);
+            canvas.addEventListener('touchend', stopAction);
+            canvas.addEventListener('mouseleave', stopAction);
+
+            function stopAction() {
+                isDrawing = false;
+            }
+
+            fullCourtImg.onload = () => {
+                fullCourtLoaded = true;
+                console.log("Pista completa cargada.");
+                setupCanvas();
+                drawCourt();
+                btnFullCourt.classList.add('active');
+                btnDraw.classList.add('active');
+            };
+            fullCourtImg.onerror = () => { console.error("Error al cargar la imagen de pista completa"); };
+            fullCourtImg.src = fullCourtImgSrc;
+
+            halfCourtImg.onload = () => {
+                halfCourtLoaded = true;
+                console.log("Media pista cargada.");
+                if (currentCourtView === 'half') {
+                    loadingMessage.style.display = 'none';
+                    setupCanvas();
+                    drawCourt();
+                }
+            };
+            halfCourtImg.onerror = () => { console.error("Error al cargar la imagen de media pista"); };
+            halfCourtImg.src = halfCourtImgSrc;
+
+            window.addEventListener('resize', () => {
+                if (currentView === 'playbook') {
+                    setupCanvas();
+                    drawCourt();
+                }
+            });
+
+
+            // =================================================================================
+            // --- STATISTICS MODULE (MEJORADO CON LOG DE EVENTOS) ---
+            // =================================================================================
+            const MAX_PLAYERS = 12;
+            const FOUL_LIMIT_PER_PERIOD = 5;
+            const TEAM_FOUL_BONUS_LIMIT = 5;
+            
+            const statsState = {
+                currentPeriod: 1,
+                totalPeriods: 4,
+                timerSeconds: 0,
+                timerInterval: null,
+                isTimerRunning: false,
+                // --- NUEVO: Log de eventos ---
+                eventLog: [],
+                home: {
+                    players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({ id: i + 1, name: '', points: 0, fouls: [0, 0, 0, 0] })),
+                    teamFouls: [0, 0, 0, 0]
+                },
+                away: {
+                    players: Array.from({ length: MAX_PLAYERS }, (_, i) => ({ id: i + 1, name: '', points: 0, fouls: [0, 0, 0, 0] })),
+                    teamFouls: [0, 0, 0, 0]
+                }
+            };
+
+            // --- NUEVAS FUNCIONES PARA EL LOG DE EVENTOS ---
+            function formatTime(totalSeconds) {
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+
+            function addEventToLog(type, teamKey, playerId, value = null) {
+                const player = statsState[teamKey].players.find(p => p.id === playerId);
+                const playerName = player ? player.name : `Jugador ${playerId}`;
+                const teamName = teamKey === 'home' ? 
+                    (document.getElementById('home-team-name').value || 'Equipo Local') : 
+                    (document.getElementById('away-team-name').value || 'Equipo Visitante');
+                
+                let eventDescription = '';
+                if (type === 'score') {
+                    eventDescription = `Anotó ${value} puntos`;
+                } else if (type === 'foul') {
+                    eventDescription = 'Cometió una falta personal';
+                } else if (type === 'substitution') {
+                    eventDescription = 'Sustituido';
+                }
+
+                const event = {
+                    time: formatTime(statsState.timerSeconds),
+                    period: statsState.currentPeriod,
+                    playerName: playerName,
+                    teamName: teamName,
+                    description: eventDescription
+                };
+                
+                statsState.eventLog.push(event);
+                renderEventLog();
+            }
+
+            function renderEventLog() {
+                eventLogBody.innerHTML = ''; // Limpiar log anterior
+                statsState.eventLog.forEach(event => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${event.time}</td>
+                        <td>T${event.period}</td>
+                        <td>${event.playerName}</td>
+                        <td>${event.teamName}</td>
+                        <td>${event.description}</td>
+                    `;
+                    eventLogBody.appendChild(row);
+                });
+            }
+
+            function resetAllStats() {
+                if (confirm('¿Estás seguro de que deseas reiniciar todas las estadísticas? Esta acción no se puede deshacer.')) {
+                    statsState.currentPeriod = 1;
+                    statsState.totalPeriods = parseInt(document.getElementById('period-select').value, 10);
+                    resetTimer();
+                    statsState.eventLog = []; // Limpiar el log de eventos
+                    statsState.home.players.forEach(p => {
+                        p.points = 0;
+                        p.fouls = Array(statsState.totalPeriods).fill(0);
+                    });
+                    statsState.away.players.forEach(p => {
+                        p.points = 0;
+                        p.fouls = Array(statsState.totalPeriods).fill(0);
+                    });
+                    statsState.home.teamFouls = Array(statsState.totalPeriods).fill(0);
+                    statsState.away.teamFouls = Array(statsState.totalPeriods).fill(0);
+
+                    document.getElementById('home-team-name').value = '';
+                    document.getElementById('away-team-name').value = '';
+                    document.getElementById('home-coach').value = '';
+                    document.getElementById('away-coach').value = '';
+                    document.getElementById('home-assistant').value = '';
+                    document.getElementById('away-assistant').value = '';
+                    document.getElementById('referee-1').value = '';
+                    document.getElementById('referee-2').value = '';
+
+                    document.getElementById('home-period-indicator').textContent = '1';
+                    document.getElementById('away-period-indicator').textContent = '1';
+                    
+                    renderPlayers('home');
+                    renderPlayers('away');
+                    renderScoreboard();
+                    renderEventLog(); // Limpiar el log en pantalla
+                }
+            }
+
+            function updateTimerDisplay() {
+                document.getElementById('timer-display').textContent = formatTime(statsState.timerSeconds);
+            }
+
+            function startTimer() {
+                if (!statsState.isTimerRunning) {
+                    statsState.isTimerRunning = true;
+                    document.getElementById('timer-start-pause-btn').textContent = 'Pausar';
+                    statsState.timerInterval = setInterval(() => {
+                        statsState.timerSeconds++;
+                        updateTimerDisplay();
+                    }, 1000);
+                }
+            }
+
+            function pauseTimer() {
+                if (statsState.isTimerRunning) {
+                    statsState.isTimerRunning = false;
+                    document.getElementById('timer-start-pause-btn').textContent = 'Iniciar';
+                    clearInterval(statsState.timerInterval);
+                }
+            }
+            
+            function resetTimer() {
+                pauseTimer();
+                statsState.timerSeconds = 0;
+                updateTimerDisplay();
+            }
+
+            function toggleTimer() {
+                if (statsState.isTimerRunning) {
+                    pauseTimer();
+                } else {
+                    startTimer();
+                }
+            }
+
+            function renderScoreboard() {
+                const homeScore = statsState.home.players.reduce((sum, p) => sum + p.points, 0);
+                const awayScore = statsState.away.players.reduce((sum, p) => sum + p.points, 0);
+                const homeTeamName = document.getElementById('home-team-name').value || 'Equipo Local';
+                const awayTeamName = document.getElementById('away-team-name').value || 'Equipo Visitante';
+                
+                document.getElementById('scoreboard-home-name').textContent = homeTeamName;
+                document.getElementById('scoreboard-home-score').textContent = homeScore;
+                document.getElementById('scoreboard-away-name').textContent = awayTeamName;
+                document.getElementById('scoreboard-away-score').textContent = awayScore;
+
+                document.getElementById('current-period').textContent = statsState.currentPeriod;
+                document.getElementById('total-periods').textContent = statsState.totalPeriods;
+
+                const homeFouls = statsState.home.teamFouls[statsState.currentPeriod - 1];
+                const awayFouls = statsState.away.teamFouls[statsState.currentPeriod - 1];
+                
+                document.getElementById('scoreboard-home-fouls').textContent = homeFouls;
+                document.getElementById('scoreboard-away-fouls').textContent = awayFouls;
+
+                document.getElementById('scoreboard-home-bonus').textContent = homeFouls >= TEAM_FOUL_BONUS_LIMIT ? '(BONIFICACIÓN)' : '';
+                document.getElementById('scoreboard-away-bonus').textContent = awayFouls >= TEAM_FOUL_BONUS_LIMIT ? '(BONIFICACIÓN)' : '';
+            }
+
+            function renderPlayers(teamKey) {
+                const listElement = document.getElementById(`${teamKey}-players-list`);
+                listElement.innerHTML = '';
+
+                statsState[teamKey].players.forEach(player => {
+                    const playerFoulsInPeriod = player.fouls[statsState.currentPeriod - 1];
+                    const isFouledOut = playerFoulsInPeriod >= FOUL_LIMIT_PER_PERIOD;
+
+                    const row = document.createElement('tr');
+                    row.classList.add('player-row');
+                    if (isFouledOut) {
+                        row.classList.add('fouled-out');
+                    }
+
+                    row.innerHTML = `
+                        <td><input type="text" class="player-name-input" data-team="${teamKey}" data-id="${player.id}" value="${player.name}" placeholder="Jugador ${player.id}"></td>
+                        <td class="stat-value">${player.points}</td>
+                        <td class="stat-value">${playerFoulsInPeriod}</td>
+                        <td>
+                            <button class="stat-btn points" data-team="${teamKey}" data-id="${player.id}" data-points="1">+1</button>
+                            <button class="stat-btn points" data-team="${teamKey}" data-id="${player.id}" data-points="2">+2</button>
+                            <button class="stat-btn points" data-team="${teamKey}" data-id="${player.id}" data-points="3">+3</button>
+                            <button class="stat-btn fouls" data-team="${teamKey}" data-id="${player.id}">Falta</button>
+                            <button class="stat-btn substitution" data-team="${teamKey}" data-id="${player.id}">Cambio</button>
+                        </td>
+                    `;
+                    listElement.appendChild(row);
+                });
+            }
+
+            function updatePlayerStat(teamKey, playerId, statType, value) {
+                const player = statsState[teamKey].players.find(p => p.id === playerId);
+                if (!player) return;
+
+                const periodIndex = statsState.currentPeriod - 1;
+                if (player.fouls[periodIndex] >= FOUL_LIMIT_PER_PERIOD) return;
+
+                if (statType === 'points') {
+                    player.points += value;
+                    addEventToLog('score', teamKey, playerId, value);
+                } else if (statType === 'fouls') {
+                    player.fouls[periodIndex] += 1;
+                    statsState[teamKey].teamFouls[periodIndex] += 1;
+                    addEventToLog('foul', teamKey, playerId);
+                }
+                
+                renderPlayers(teamKey);
+                renderScoreboard();
+            }
+
+            function handleSubstitution(teamKey, playerId) {
+                addEventToLog('substitution', teamKey, playerId);
+                // No se actualiza ninguna estadística de jugador, solo se registra el evento.
+            }
+
+            function nextPeriod() {
+                if (statsState.currentPeriod < statsState.totalPeriods) {
+                    statsState.currentPeriod++;
+                    document.getElementById('home-period-indicator').textContent = statsState.currentPeriod;
+                    document.getElementById('away-period-indicator').textContent = statsState.currentPeriod;
+                    renderPlayers('home');
+                    renderPlayers('away');
+                    renderScoreboard();
+                } else {
+                    alert('El partido ha finalizado.');
+                }
+            }
+            
+            function changePeriodStructure() {
+                const newTotal = parseInt(document.getElementById('period-select').value, 10);
+                if (newTotal !== statsState.totalPeriods) {
+                    if (confirm('Cambiar la estructura del partido reiniciará todas las estadísticas y el cronómetro. ¿Continuar?')) {
+                        statsState.totalPeriods = newTotal;
+                        resetAllStats();
+                    } else {
+                        document.getElementById('period-select').value = statsState.totalPeriods;
+                    }
+                }
+            }
+
+            function handlePlayerNameChange(e) {
+                if (e.target.classList.contains('player-name-input')) {
+                    const teamKey = e.target.dataset.team;
+                    const playerId = parseInt(e.target.dataset.id, 10);
+                    const player = statsState[teamKey].players.find(p => p.id === playerId);
+                    if (player) {
+                        player.name = e.target.value;
+                        renderScoreboard();
+                    }
+                }
+            }
+
+            // --- EVENT LISTENERS ---
+            btnResetStats.addEventListener('click', resetAllStats);
+            document.getElementById('next-period-btn').addEventListener('click', nextPeriod);
+            document.getElementById('period-select').addEventListener('change', changePeriodStructure);
+            
+            // Event Listeners del Cronómetro
+            document.getElementById('timer-start-pause-btn').addEventListener('click', toggleTimer);
+            document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+
+            document.addEventListener('click', (e) => {
+                if (e.target.classList.contains('stat-btn')) {
+                    const teamKey = e.target.dataset.team;
+                    const playerId = parseInt(e.target.dataset.id, 10);
+                    if (e.target.classList.contains('points')) {
+                        const points = parseInt(e.target.dataset.points, 10);
+                        updatePlayerStat(teamKey, playerId, 'points', points);
+                    } else if (e.target.classList.contains('fouls')) {
+                        updatePlayerStat(teamKey, playerId, 'fouls', 1);
+                    } else if (e.target.classList.contains('substitution')) {
+                        handleSubstitution(teamKey, playerId);
+                    }
+                }
+            });
+
+            document.addEventListener('input', handlePlayerNameChange);
+            
+            // --- INITIAL RENDER ---
+            renderPlayers('home');
+            renderPlayers('away');
+            renderScoreboard();
+            updateTimerDisplay();
+            renderEventLog(); // Inicializar el log vacío
+            
+            // --- INITIAL VIEW SETUP ---
+            switchView('playbook');
+        });
+    </script>
+</body>
+</html>
